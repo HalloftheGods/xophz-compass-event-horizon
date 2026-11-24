@@ -65,6 +65,29 @@ test('plain-string delta items become claimed claims with stable ids', () => {
   assert.match(out[1].id, /^credentials-[0-9a-f]{10}$/);
 });
 
+test('stat claims are emitted only for stats the record actually has', () => {
+  assert.deepEqual(php(`${R}::stat_claims([], 'home.site')`), []);
+  const out = php(`${R}::stat_claims(['level'=>4,'total_xp'=>1200], 'home.site')`);
+  assert.deepEqual(out.map((c) => c.label), ['Level', 'XP']);
+});
+
+test('a placement whose type is not a string is dropped, not a crash', () => {
+  assert.deepEqual(php(`${R}::sanitize_placements([['id'=>'x','type'=>['links']]], 'public')`), []);
+});
+
+test('links migrate into a new links placement when none is stored', () => {
+  const out = php(`${R}::with_links_placement([['id'=>'about','type'=>'about','tab'=>'overview','order'=>0,'visibility'=>'public','faces'=>['main']]], [['platform'=>'github','url'=>'https://github.com/crew']], 'public')`);
+  const links = out.find((p) => p.type === 'links');
+  assert.deepEqual(links.data.links, [{ platform: 'github', url: 'https://github.com/crew' }]);
+  assert.equal(out.length, 2);
+});
+
+test('links merge into the existing links placement', () => {
+  const out = php(`${R}::with_links_placement([['id'=>'links','type'=>'links','tab'=>'links','order'=>0,'visibility'=>'public','faces'=>['main'],'data'=>['links'=>[['platform'=>'github','url'=>'https://github.com/crew']]]]], [['platform'=>'mastodon','url'=>'https://m.social/@crew'], ['platform'=>'github','url'=>'http://github.com/crew/']], 'public')`);
+  assert.equal(out.length, 1);
+  assert.deepEqual(out[0].data.links.map((l) => l.platform), ['github', 'mastodon']);
+});
+
 test('stat claims are verified by the issuing host', () => {
   const out = php(`${R}::stat_claims(['level'=>4,'total_xp'=>1200,'total_ap'=>30,'total_gp'=>7], 'home.site')`);
   assert.deepEqual(out.map((c) => c.label), ['Level', 'XP', 'AP', 'GP']);

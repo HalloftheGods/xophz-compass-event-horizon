@@ -148,6 +148,10 @@ class Xophz_Compass_Event_Horizon_Profile_Rules {
 		);
 		$claims = array();
 		foreach ( $fields as $key => $label ) {
+			$is_recorded = isset( $stats[ $key ] ) && is_numeric( $stats[ $key ] );
+			if ( ! $is_recorded ) {
+				continue;
+			}
 			$claims[] = array(
 				'id'    => 'stat-' . $key,
 				'label' => $label,
@@ -231,7 +235,7 @@ class Xophz_Compass_Event_Horizon_Profile_Rules {
 	}
 
 	private static function sanitize_placement( $item, string $fallback_visibility ): ?array {
-		$is_known = is_array( $item ) && isset( $item['id'], $item['type'] ) && isset( self::SECTION_TABS[ $item['type'] ] );
+		$is_known = is_array( $item ) && isset( $item['id'], $item['type'] ) && is_string( $item['type'] ) && isset( self::SECTION_TABS[ $item['type'] ] );
 		if ( ! $is_known ) {
 			return null;
 		}
@@ -254,6 +258,29 @@ class Xophz_Compass_Event_Horizon_Profile_Rules {
 			$placement['data'] = $item['data'];
 		}
 		return '' === $placement['id'] ? null : $placement;
+	}
+
+	/**
+	 * Merges links into the links placement, adding that placement when none is stored,
+	 * so migrated links always land somewhere.
+	 */
+	public static function with_links_placement( array $placements, array $links, string $visibility ): array {
+		foreach ( $placements as $index => $placement ) {
+			if ( 'links' !== ( $placement['type'] ?? '' ) ) {
+				continue;
+			}
+			$server                               = (array) ( $placement['data']['links'] ?? array() );
+			$placements[ $index ]['data']['links'] = self::merge_links( $server, $links );
+			return $placements;
+		}
+
+		foreach ( self::default_placements( $visibility ) as $default ) {
+			if ( 'links' === $default['type'] ) {
+				$default['data'] = array( 'links' => self::merge_links( array(), $links ) );
+				$placements[]    = $default;
+			}
+		}
+		return $placements;
 	}
 
 	public static function normalize_url( string $url ): string {

@@ -313,6 +313,16 @@ class Xophz_Compass_Event_Horizon_Profile {
 		return $clean;
 	}
 
+	private static function link_count( array $placements ): int {
+		$count = 0;
+		foreach ( $placements as $placement ) {
+			if ( 'links' === $placement['type'] ) {
+				$count += count( (array) ( $placement['data']['links'] ?? array() ) );
+			}
+		}
+		return $count;
+	}
+
 	/**
 	 * Merges browser-only data into the server copies. Never overwrites.
 	 */
@@ -321,16 +331,9 @@ class Xophz_Compass_Event_Horizon_Profile {
 
 		$local_links = self::sanitize_links( (array) ( $migrate['links'] ?? array() ) );
 		if ( $local_links ) {
-			$placements = self::placements( $user_id );
-			foreach ( $placements as $index => $placement ) {
-				if ( 'links' !== $placement['type'] ) {
-					continue;
-				}
-				$server = (array) ( $placement['data']['links'] ?? array() );
-				$merged = Xophz_Compass_Event_Horizon_Profile_Rules::merge_links( $server, $local_links );
-				$added  = $added || count( $merged ) > count( $server );
-				$placements[ $index ]['data'] = array( 'links' => $merged );
-			}
+			$before     = self::placements( $user_id );
+			$placements = Xophz_Compass_Event_Horizon_Profile_Rules::with_links_placement( $before, $local_links, self::default_visibility( $user_id ) );
+			$added      = $added || self::link_count( $placements ) > self::link_count( $before );
 			update_user_meta( $user_id, self::META_SECTIONS, self::sanitize_document_data( $placements ) );
 		}
 
