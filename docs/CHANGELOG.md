@@ -4,6 +4,14 @@ All notable changes to the Xophz COMPASS Event Horizon module will be documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-11-24]
+
+### Added
+- THEOS profile document API: `GET /xophz-compass/v1/profile/document?view=owner|connections|public` assembles the signed-in user's placements, joins each section's source (statements, Delta Evolutions, OAuth links, XP record, unlocked badges), derives trust server-side and filters by viewer. `POST /xophz-compass/v1/profile/sections` saves placements, default visibility, notice dismissal, and merges browser-only links and credentials without overwriting. Pure rules in `Xophz_Compass_Event_Horizon_Profile_Rules`, tested by `tests/profile-rules.test.mjs`.
+
+### Changed
+- `update_delta_evolutions` now sanitizes every item (plain text; arrays keep `title`, `issuer`, `detail`). It previously stored whatever the client sent.
+
 ## [2026-11-22]
 
 ### Changed
