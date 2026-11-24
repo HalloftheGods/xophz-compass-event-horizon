@@ -3524,12 +3524,11 @@ window.addEventListener('beforeinstallprompt', function(e) {
 		$user_id = get_current_user_id();
 		$parameters = $request->get_json_params();
 		
-		$growth = array(
-			'credentials' => isset($parameters['credentials']) && is_array($parameters['credentials']) ? $parameters['credentials'] : array(),
-			'skills'      => isset($parameters['skills']) && is_array($parameters['skills']) ? $parameters['skills'] : array(),
-			'resources'   => isset($parameters['resources']) && is_array($parameters['resources']) ? $parameters['resources'] : array(),
-			'references'  => isset($parameters['references']) && is_array($parameters['references']) ? $parameters['references'] : array(),
-		);
+		$growth = array();
+		foreach ( array( 'credentials', 'skills', 'resources', 'references' ) as $type ) {
+			$items           = isset( $parameters[ $type ] ) && is_array( $parameters[ $type ] ) ? $parameters[ $type ] : array();
+			$growth[ $type ] = Xophz_Compass_Event_Horizon_Profile::sanitize_delta_list( $items );
+		}
 		
 		update_user_meta( $user_id, 'youmeos_delta_evolutions', $growth );
 		return rest_ensure_response( array(

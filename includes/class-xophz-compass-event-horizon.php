@@ -96,6 +96,8 @@ class Xophz_Compass_Event_Horizon extends Xophz_Compass_Plugin_Base {
 		require_once $plugin_dir . 'includes/api/class-xophz-compass-event-horizon-reflections.php';
 		require_once $plugin_dir . 'includes/api/class-xophz-compass-event-horizon-reactions.php';
 		require_once $plugin_dir . 'includes/api/class-xophz-compass-event-horizon-passport-signer.php';
+		require_once $plugin_dir . 'includes/api/class-xophz-compass-event-horizon-profile-rules.php';
+		require_once $plugin_dir . 'includes/api/class-xophz-compass-event-horizon-profile.php';
 		require_once $plugin_dir . 'includes/api/class-xophz-compass-event-horizon-jukebox.php';
 		require_once $plugin_dir . 'admin/class-xophz-compass-event-horizon-godhead.php';
 		require_once $plugin_dir . 'includes/api/class-xophz-compass-event-horizon-system-stats.php';
@@ -170,6 +172,10 @@ class Xophz_Compass_Event_Horizon extends Xophz_Compass_Plugin_Base {
 		// Register Passport Signer API
 		$passport_signer = new Xophz_Compass_Event_Horizon_Passport_Signer();
 		$this->add_action( 'rest_api_init', $passport_signer, 'register_routes' );
+
+		// Register THEOS Profile Document API
+		$profile_api = new Xophz_Compass_Event_Horizon_Profile();
+		$this->add_action( 'rest_api_init', $profile_api, 'register_routes' );
 
 		// Register Jukebox API
 		$jukebox_api = new Xophz_Compass_Event_Horizon_Jukebox();
