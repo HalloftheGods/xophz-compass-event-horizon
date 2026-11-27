@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [2026-11-27]
 
 ### Fixed
+- **Stripe Checkout callback return routing (`class-xophz-compass-event-horizon-public.php`, #7879)**: Preserved trusted `return_to` / `HTTP_REFERER` URLs from `/buy/*` into Stripe `success_url` and `cancel_url`, and replaced hardcoded `YouMeOS` and `/os` fallbacks on `/callback/stripe` with originating site branding and return URLs.
 - **WhiteGLOVE checkout hours and recurring disclosure (`class-xophz-compass-event-horizon-public.php`, #7867, #7868)**: Aligned Platinum (7h), Uranium (10h), Titanium (12h), and Palladium (20h) hours with the website, and added `custom_text[submit][message]` recurring-charge and cancellation disclosure on Stripe Checkout sessions.
 
 ## [2026-11-24]

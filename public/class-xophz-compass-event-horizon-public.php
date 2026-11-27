@@ -153,9 +153,15 @@ class Xophz_Compass_Event_Horizon_Public {
 			$tier_slug = strtolower( $matches[1] );
 			if ( ! in_array( $tier_slug, array( 'success', 'cancel', 'verify' ), true ) ) {
 				$plan_slug = ! empty( $matches[2] ) ? strtolower( $matches[2] ) : 'whiteglove';
+				$return_to = isset( $_GET['return_to'] )
+					? sanitize_text_field( wp_unslash( $_GET['return_to'] ) )
+					: ( isset( $_SERVER['HTTP_REFERER'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '' );
 				$req = new WP_REST_Request( 'GET', '/xophz/v1/stripe/checkout' );
 				$req->set_param( 'tier', $tier_slug );
 				$req->set_param( 'plan', $plan_slug );
+				if ( '' !== $return_to ) {
+					$req->set_param( 'return_to', $return_to );
+				}
 				$this->handle_stripe_checkout( $req );
 				exit;
 			}
@@ -663,14 +669,30 @@ class Xophz_Compass_Event_Horizon_Public {
 		$status       = isset( $_GET['status'] ) ? sanitize_text_field( $_GET['status'] ) : ( strpos( $_SERVER['REQUEST_URI'] ?? '', 'cancel' ) !== false ? 'cancel' : 'success' );
 		$tier_id      = isset( $_GET['tier'] ) ? sanitize_text_field( $_GET['tier'] ) : 'tesseract';
 		$session_id   = isset( $_GET['session_id'] ) ? sanitize_text_field( $_GET['session_id'] ) : '';
-		$fallback_url = esc_url_raw( add_query_arg( array( 'sparks' => json_encode( array( array( 'tesseract', $tier_id ) ) ) ), home_url( '/os' ) ) );
+		$raw_return   = isset( $_GET['return_to'] )
+			? sanitize_text_field( wp_unslash( $_GET['return_to'] ) )
+			: ( isset( $_SERVER['HTTP_REFERER'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '' );
+		$safe_return  = $this->resolve_trusted_return_url( $raw_return );
+		$return_path  = '' !== $safe_return ? (string) wp_parse_url( $safe_return, PHP_URL_PATH ) : '';
+		$is_youmeos_context = ( '' !== $safe_return && strpos( $return_path, '/os' ) === 0 )
+			|| ( isset( $_GET['context'] ) && 'youmeos' === sanitize_text_field( wp_unslash( $_GET['context'] ) ) );
+
+		if ( '' !== $safe_return ) {
+			$fallback_url = $safe_return;
+		} elseif ( $is_youmeos_context ) {
+			$fallback_url = esc_url_raw( add_query_arg( array( 'sparks' => wp_json_encode( array( array( 'tesseract', $tier_id ) ) ) ), home_url( '/os' ) ) );
+		} else {
+			$fallback_url = esc_url_raw( home_url( '/' ) );
+		}
+
+		$site_label = $is_youmeos_context ? 'YouMeOS' : $this->resolve_site_label_for_url( $fallback_url );
 		?>
 		<!DOCTYPE html>
 		<html lang="en">
 		<head>
 			<meta charset="UTF-8">
 			<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-			<title><?php echo $status === 'success' ? 'Checkout Successful' : 'Checkout Cancelled'; ?> | YouMeOS</title>
+			<title><?php echo $status === 'success' ? 'Checkout Successful' : 'Checkout Cancelled'; ?> | <?php echo esc_html( $site_label ); ?></title>
 			<?php wp_site_icon(); ?>
 			<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 			<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -757,17 +779,19 @@ class Xophz_Compass_Event_Horizon_Public {
 					<div class="status-badge badge-cancel">&#10007; Checkout Cancelled</div>
 					<h1 class="wormhole-title">Checkout Cancelled</h1>
 					<div class="wormhole-desc">
-						Transaction was cancelled. You can return to YouMeOS anytime.
+						No charge was made. You can return to <?php echo esc_html( $site_label ); ?> anytime.
 					</div>
 				<?php endif; ?>
 
 				<div style="display: flex; justify-content: center; margin-top: 20px;">
-					<button onclick="closeOrReturn();" class="btn-return" id="return-btn">Return to YouMeOS</button>
+					<button onclick="closeOrReturn();" class="btn-return" id="return-btn">Return to <?php echo esc_html( $site_label ); ?></button>
 				</div>
-				
+
+				<?php if ( $is_youmeos_context ) : ?>
 				<div class="wormhole-quote">
 					"It's a 'Wormhole' OS!" 2006 ~X
 				</div>
+				<?php endif; ?>
 			</div>
 
 			<script>
@@ -3805,9 +3829,15 @@ window.addEventListener('beforeinstallprompt', function(e) {
 			$product_name = ! empty( $license ) ? $license : 'YouMeOS Sovereignty License';
 		}
 
-		$plan_query = $is_diy ? '&plan=diy' : '&plan=whiteglove';
-		$default_success = home_url( '/callback/stripe?status=success' . ( ! empty( $tier ) ? '&tier=' . urlencode( $tier ) : '' ) . $plan_query . '&session_id={CHECKOUT_SESSION_ID}' );
-		$default_cancel  = home_url( '/callback/stripe?status=cancel' . ( ! empty( $tier ) ? '&tier=' . urlencode( $tier ) : '' ) . $plan_query );
+		$plan_query      = $is_diy ? '&plan=diy' : '&plan=whiteglove';
+		$raw_return_to   = (string) $request->get_param( 'return_to' );
+		if ( '' === $raw_return_to && ! empty( $_SERVER['HTTP_REFERER'] ) ) {
+			$raw_return_to = sanitize_text_field( wp_unslash( $_SERVER['HTTP_REFERER'] ) );
+		}
+		$safe_return_to  = $this->resolve_trusted_return_url( $raw_return_to );
+		$return_query    = '' !== $safe_return_to ? '&return_to=' . rawurlencode( $safe_return_to ) : '';
+		$default_success = home_url( '/callback/stripe?status=success' . ( ! empty( $tier ) ? '&tier=' . urlencode( $tier ) : '' ) . $plan_query . $return_query . '&session_id={CHECKOUT_SESSION_ID}' );
+		$default_cancel  = home_url( '/callback/stripe?status=cancel' . ( ! empty( $tier ) ? '&tier=' . urlencode( $tier ) : '' ) . $plan_query . $return_query );
 
 		// The Stripe secret key resolves server-side through the stripe_secret_key connector.
 		$stripe_secret_key = Xophz_Compass_Event_Horizon_Connectors::get_key( 'stripe_secret_key' );
@@ -3922,6 +3952,84 @@ window.addEventListener('beforeinstallprompt', function(e) {
 			$terms_url,
 			$refund_url
 		);
+	}
+
+	/**
+	 * Validate a return_to or HTTP_REFERER URL against the trusted multisite host allowlist.
+	 */
+	private function resolve_trusted_return_url( string $candidate ): string {
+		$trimmed = trim( $candidate );
+		if ( '' === $trimmed ) {
+			return '';
+		}
+
+		$parts = wp_parse_url( $trimmed );
+		if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return '';
+		}
+
+		$scheme = strtolower( $parts['scheme'] );
+		if ( ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+			return '';
+		}
+
+		$path = isset( $parts['path'] ) ? (string) $parts['path'] : '/';
+		if ( strpos( $path, '/callback/stripe' ) === 0 ) {
+			return '';
+		}
+
+		$host = strtolower( $parts['host'] );
+		$home_host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$trusted_hosts = array_filter( array_unique( array(
+			$home_host,
+			'blackboxwhiteglove.com',
+			'www.blackboxwhiteglove.com',
+			'mycompassconsulting.com',
+			'www.mycompassconsulting.com',
+			'hallofthegods.com',
+			'www.hallofthegods.com',
+			'worldwidewebwork.com',
+			'www.worldwidewebwork.com',
+			'cardvault.worldwidewebwork.com',
+			'mycompass.tempurl.host',
+		) ) );
+
+		if ( ! in_array( $host, $trusted_hosts, true ) ) {
+			return '';
+		}
+
+		return esc_url_raw( $trimmed );
+	}
+
+	/**
+	 * Resolve a human-readable brand label for the originating site URL.
+	 */
+	private function resolve_site_label_for_url( string $url ): string {
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+
+		if ( strpos( $path, '/os' ) === 0 ) {
+			return 'YouMeOS';
+		}
+
+		$host_map = array(
+			'blackboxwhiteglove.com'        => 'BlackBOX WhiteGLOVE',
+			'www.blackboxwhiteglove.com'    => 'BlackBOX WhiteGLOVE',
+			'mycompassconsulting.com'       => 'My Compass Consulting',
+			'www.mycompassconsulting.com'   => 'My Compass Consulting',
+			'hallofthegods.com'             => 'Hall of the Gods',
+			'www.hallofthegods.com'         => 'Hall of the Gods',
+			'cardvault.worldwidewebwork.com' => 'CardVault',
+			'worldwidewebwork.com'          => 'Worldwide Webwork',
+			'www.worldwidewebwork.com'      => 'Worldwide Webwork',
+		);
+
+		if ( isset( $host_map[ $host ] ) ) {
+			return $host_map[ $host ];
+		}
+
+		$blog_name = trim( wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ) );
+		return '' !== $blog_name ? $blog_name : 'Home';
 	}
 
 	/**
