@@ -4,6 +4,11 @@ All notable changes to the Xophz COMPASS Event Horizon module will be documented
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2026-11-27]
+
+### Fixed
+- **WhiteGLOVE checkout hours and recurring disclosure (`class-xophz-compass-event-horizon-public.php`, #7867, #7868)**: Aligned Platinum (7h), Uranium (10h), Titanium (12h), and Palladium (20h) hours with the website, and added `custom_text[submit][message]` recurring-charge and cancellation disclosure on Stripe Checkout sessions.
+
 ## [2026-11-24]
 
 ### Added
