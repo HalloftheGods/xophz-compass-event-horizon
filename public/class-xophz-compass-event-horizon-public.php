@@ -3760,11 +3760,11 @@ window.addEventListener('beforeinstallprompt', function(e) {
 			'silver-enhanced'    => array( 'name' => 'Silver Enhanced', 'diy_price' => 99.99, 'white_glove_price' => 599.00, 'hours' => 4 ),
 			'gold'               => array( 'name' => 'Gold', 'diy_price' => 129.99, 'white_glove_price' => 799.00, 'hours' => 5 ),
 			'gold-enhanced'      => array( 'name' => 'Gold Enhanced', 'diy_price' => 242.40, 'white_glove_price' => 999.00, 'hours' => 6 ),
-			'platinum'           => array( 'name' => 'Platinum', 'diy_price' => 299.00, 'white_glove_price' => 1299.00, 'hours' => 8 ),
+			'platinum'           => array( 'name' => 'Platinum', 'diy_price' => 299.00, 'white_glove_price' => 1299.00, 'hours' => 7 ),
 			'platinum-enhanced'  => array( 'name' => 'Platinum Enhanced', 'diy_price' => 420.42, 'white_glove_price' => 1799.00, 'hours' => 10 ),
-			'uranium'            => array( 'name' => 'Uranium', 'diy_price' => 650.00, 'white_glove_price' => 2499.00, 'hours' => 15 ),
-			'titanium'           => array( 'name' => 'Titanium', 'diy_price' => 1250.00, 'white_glove_price' => 3499.00, 'hours' => 20 ),
-			'palladium'          => array( 'name' => 'Palladium', 'diy_price' => 2499.00, 'white_glove_price' => 4999.00, 'hours' => 30 ),
+			'uranium'            => array( 'name' => 'Uranium', 'diy_price' => 650.00, 'white_glove_price' => 2499.00, 'hours' => 10 ),
+			'titanium'           => array( 'name' => 'Titanium', 'diy_price' => 1250.00, 'white_glove_price' => 3499.00, 'hours' => 12 ),
+			'palladium'          => array( 'name' => 'Palladium', 'diy_price' => 2499.00, 'white_glove_price' => 4999.00, 'hours' => 20 ),
 			'palladium-enhanced' => array( 'name' => 'Palladium Enhanced', 'diy_price' => 4999.00, 'white_glove_price' => 4999.00, 'hours' => 30 ),
 			'rhodium'            => array( 'name' => 'Rhodium', 'diy_price' => 7500.00, 'white_glove_price' => 7500.00, 'hours' => 40 ),
 			'iridium'            => array( 'name' => 'Iridium', 'diy_price' => 10000.00, 'white_glove_price' => 10000.00, 'hours' => 50 ),
@@ -3854,6 +3854,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
 
 		if ( $is_subscription ) {
 			$body['line_items[0][price_data][recurring][interval]'] = 'month';
+			$body['custom_text[submit][message]']                    = self::build_recurring_disclosure( $price, $is_diy );
 		}
 
 		// For White Glove service, add the one-time setup & onboarding fee ($749)
@@ -3899,6 +3900,28 @@ window.addEventListener('beforeinstallprompt', function(e) {
 			'url'        => $data['url'],
 			'session_id' => isset( $data['id'] ) ? $data['id'] : '',
 		) );
+	}
+
+	/**
+	 * Recurring-charge disclosure shown above the Stripe Checkout submit button.
+	 *
+	 * @param float $monthly_price Recurring monthly amount in dollars.
+	 * @param bool  $is_diy        Whether the plan skips the WhiteGLOVE onboarding fee.
+	 * @return string
+	 */
+	private static function build_recurring_disclosure( float $monthly_price, bool $is_diy ): string {
+		$monthly_label = '$' . number_format( $monthly_price, 2 );
+		$today_label   = $is_diy ? $monthly_label : $monthly_label . ' plus the one-time $749.00 onboarding fee';
+		$terms_url     = home_url( '/terms/' );
+		$refund_url    = home_url( '/refund-policy/' );
+
+		return sprintf(
+			'You are charged %1$s today. Your plan then renews automatically at %2$s per month until you cancel. Cancel any time by emailing x@mycompassconsulting.com with the subject "Cancel my plan", at least 1 day before your next billing date. By subscribing you agree to the Terms (%3$s) and Refund Policy (%4$s).',
+			$today_label,
+			$monthly_label,
+			$terms_url,
+			$refund_url
+		);
 	}
 
 	/**
