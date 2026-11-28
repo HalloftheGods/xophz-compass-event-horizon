@@ -1,0 +1,1 @@
+import{_ as o}from"./youmeos-CU0FoEOv.js";import{cb as t,cc as c}from"./vendor-CTAl-EjO.js";import"./vendor-core-BjXxTeiy.js";import"./vendor-three-Bmo1m3zw.js";import"./vendor-vuetify-E2Phgr0S.js";import"./vendor-echarts-BYE_JY7k.js";const e={},r={class:"xp-index"};function n(s,i){return t(),c("div",r," I am an index ")}const x=o(e,[["render",n]]);export{x as default};

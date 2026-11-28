@@ -1,14 +1,50 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHY2WZFMDM"></script>
-    <script>
+    <!-- Google tag (gtag.js) - Consent Mode v2 opt-in gated -->
+    <script data-xophz-consent="youmeos-analytics">
       window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-YHY2WZFMDM');
+      window.gtag = window.gtag || function(){dataLayer.push(arguments);};
+      window.gtag('consent', 'default', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'denied',
+        wait_for_update: 500
+      });
+      (function() {
+        var hasOptIn = function() {
+          if (navigator.globalPrivacyControl === true) return false;
+          var keys = ['xophz_consent=', 'youmeos_consent='];
+          var parts = document.cookie ? document.cookie.split('; ') : [];
+          for (var i = 0; i < keys.length; i++) {
+            for (var j = 0; j < parts.length; j++) {
+              if (parts[j].indexOf(keys[i]) === 0) {
+                try {
+                  var prefs = JSON.parse(decodeURIComponent(parts[j].slice(keys[i].length)));
+                  var decided = Object.prototype.hasOwnProperty.call(prefs, 'decided') ? Boolean(prefs.decided) : true;
+                  return decided && prefs.analytics === true;
+                } catch (e) { return false; }
+              }
+            }
+          }
+          return false;
+        };
+        window.__xophzLoadAnalytics = window.__xophzLoadAnalytics || function(id) {
+          if (!hasOptIn()) return;
+          window.gtag('consent', 'update', { analytics_storage: 'granted' });
+          if (!document.getElementById('xophz-gtag-js')) {
+            var s = document.createElement('script');
+            s.id = 'xophz-gtag-js';
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+            document.head.appendChild(s);
+            window.gtag('js', new Date());
+            window.gtag('config', id);
+          }
+        };
+        window.__xophzLoadAnalytics('G-YHY2WZFMDM');
+      })();
     </script>
     <title>YouMeOS | The Spatial Web Operating System &amp; Compass Gateway</title>
     <meta charset="utf-8" />
@@ -101,15 +137,15 @@
       rel="stylesheet"
     />
     <!-- Modern styles will be injected by main entry point -->
-    <script type="module" crossorigin src="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/youmeos-jdc24QuQ.js"></script>
+    <script type="module" crossorigin src="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/youmeos-CU0FoEOv.js"></script>
     <link rel="modulepreload" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/vendor-core-BjXxTeiy.js">
-    <link rel="modulepreload" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/vendor-D3AQGH3N.js">
+    <link rel="modulepreload" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/vendor-CTAl-EjO.js">
     <link rel="modulepreload" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/vendor-three-Bmo1m3zw.js">
-    <link rel="modulepreload" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/vendor-vuetify-CcWfLOOJ.js">
-    <link rel="modulepreload" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/vendor-echarts-G6VGJ7c5.js">
-    <link rel="stylesheet" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/css/vendor-lI_nc00n.css">
-    <link rel="stylesheet" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/css/vendor-vuetify-CuYrFbZA.css">
-    <link rel="stylesheet" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/css/youmeos-CYcRhZPX.css">
+    <link rel="modulepreload" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/vendor-vuetify-E2Phgr0S.js">
+    <link rel="modulepreload" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/js/vendor-echarts-BYE_JY7k.js">
+    <link rel="stylesheet" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/css/vendor-BGZW9lxk.css">
+    <link rel="stylesheet" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/css/vendor-vuetify-C9WiZJ1q.css">
+    <link rel="stylesheet" crossorigin href="/wp-content/plugins/xophz-compass-event-horizon/public/dist/css/youmeos-D91qMFPw.css">
   </head>
 
   <body

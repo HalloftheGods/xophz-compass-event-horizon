@@ -601,7 +601,7 @@ class Xophz_Compass_Event_Horizon_Public {
 				<meta charset="UTF-8">
 				<meta name="viewport" content="width=device-width, initial-scale=1.0">
 				<title>Stripe Checkout Simulator (Test Mode) | YouMeOS</title>
-				<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Source+Sans+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+				<link rel="stylesheet" href="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'css/local-fonts.css' ); ?>">
 				<style>
 					body {
 						margin: 0; padding: 0; background: #0c0e14; color: #fff;
@@ -709,10 +709,8 @@ class Xophz_Compass_Event_Horizon_Public {
 			<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
 			<title><?php echo $status === 'success' ? 'Checkout Successful' : 'Checkout Cancelled'; ?> | <?php echo esc_html( $site_label ); ?></title>
 			<?php wp_site_icon(); ?>
-			<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-			<link rel="preconnect" href="https://fonts.googleapis.com">
-			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-			<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@200;300;400;600&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+			<script src="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'js/vendor/three.min.js' ); ?>"></script>
+			<link rel="stylesheet" href="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'css/local-fonts.css' ); ?>">
 			<style>
 				body, html {
 					margin: 0; padding: 0; width: 100%; height: 100%;
@@ -1630,7 +1628,6 @@ window.addEventListener('beforeinstallprompt', function(e) {
 	}
 	<?php endif; ?>
 </style>
-<script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
 <script>
   if (typeof self !== 'undefined' && !self.GPUShaderStage) {
     self.GPUShaderStage = { VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 };
@@ -1749,12 +1746,8 @@ window.addEventListener('beforeinstallprompt', function(e) {
 			<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
 			<title>Incoming <?php echo esc_html(ucwords($spark_display_name)); ?> | YouMeOS</title>
 			<?php wp_site_icon(); ?>
-			<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-			<script src="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.js.iife.js"></script>
-			<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.3.1/dist/driver.css"/>
-			<link rel="preconnect" href="https://fonts.googleapis.com">
-			<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-			<link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@200;300;400;600&display=swap" rel="stylesheet">
+			<script src="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'js/vendor/three.min.js' ); ?>"></script>
+			<link rel="stylesheet" href="<?php echo esc_url( plugin_dir_url( __FILE__ ) . 'css/local-fonts.css' ); ?>">
 			
 			<?php if ( $this->is_dev_server() ) : 
 				$dev_url = $this->get_dev_server_url();
