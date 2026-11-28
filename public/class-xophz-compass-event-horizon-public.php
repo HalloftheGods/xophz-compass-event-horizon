@@ -1504,14 +1504,53 @@ class Xophz_Compass_Event_Horizon_Public {
 }
 </script>
 
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-YHY2WZFMDM"></script>
-<script>
+<!-- Google tag (gtag.js) - Consent Mode v2 opt-in gated -->
+<script data-xophz-consent="eh-analytics">
   window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-YHY2WZFMDM');
+  window.gtag = window.gtag || function(){dataLayer.push(arguments);};
+  window.gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    wait_for_update: 500
+  });
+  (function() {
+    var hasOptIn = function() {
+      if (navigator.globalPrivacyControl === true) return false;
+      var keys = ['xophz_consent=', 'youmeos_consent='];
+      var parts = document.cookie ? document.cookie.split('; ') : [];
+      for (var i = 0; i < keys.length; i++) {
+        for (var j = 0; j < parts.length; j++) {
+          if (parts[j].indexOf(keys[i]) === 0) {
+            try {
+              var prefs = JSON.parse(decodeURIComponent(parts[j].slice(keys[i].length)));
+              var decided = Object.prototype.hasOwnProperty.call(prefs, 'decided') ? Boolean(prefs.decided) : true;
+              return decided && prefs.analytics === true;
+            } catch (e) { return false; }
+          }
+        }
+      }
+      return false;
+    };
+    window.__xophzLoadAnalytics = window.__xophzLoadAnalytics || function(id) {
+      if (!hasOptIn()) return;
+      window.gtag('consent', 'update', { analytics_storage: 'granted' });
+      if (!document.getElementById('xophz-gtag-js')) {
+        var s = document.createElement('script');
+        s.id = 'xophz-gtag-js';
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+        document.head.appendChild(s);
+        window.gtag('js', new Date());
+        window.gtag('config', id);
+      }
+    };
+    window.__xophzLoadAnalytics('G-YHY2WZFMDM');
+    window.addEventListener('xophz:consent-updated', function() {
+      window.__xophzLoadAnalytics('G-YHY2WZFMDM');
+    });
+  })();
 </script>
 
 <script>
@@ -1642,13 +1681,53 @@ window.addEventListener('beforeinstallprompt', function(e) {
 		?>
 		<!DOCTYPE html>
 		<head>
-			<!-- Google tag (gtag.js) -->
-			<script async src="https://www.googletagmanager.com/gtag/js?id=G-YHY2WZFMDM"></script>
-			<script>
+			<!-- Google tag (gtag.js) - Consent Mode v2 opt-in gated -->
+			<script data-xophz-consent="eh-analytics-spark">
 				window.dataLayer = window.dataLayer || [];
-				function gtag(){dataLayer.push(arguments);}
-				gtag('js', new Date());
-				gtag('config', 'G-YHY2WZFMDM');
+				window.gtag = window.gtag || function(){dataLayer.push(arguments);};
+				window.gtag('consent', 'default', {
+					ad_storage: 'denied',
+					ad_user_data: 'denied',
+					ad_personalization: 'denied',
+					analytics_storage: 'denied',
+					wait_for_update: 500
+				});
+				(function() {
+					var hasOptIn = function() {
+						if (navigator.globalPrivacyControl === true) return false;
+						var keys = ['xophz_consent=', 'youmeos_consent='];
+						var parts = document.cookie ? document.cookie.split('; ') : [];
+						for (var i = 0; i < keys.length; i++) {
+							for (var j = 0; j < parts.length; j++) {
+								if (parts[j].indexOf(keys[i]) === 0) {
+									try {
+										var prefs = JSON.parse(decodeURIComponent(parts[j].slice(keys[i].length)));
+										var decided = Object.prototype.hasOwnProperty.call(prefs, 'decided') ? Boolean(prefs.decided) : true;
+										return decided && prefs.analytics === true;
+									} catch (e) { return false; }
+								}
+							}
+						}
+						return false;
+					};
+					window.__xophzLoadAnalytics = window.__xophzLoadAnalytics || function(id) {
+						if (!hasOptIn()) return;
+						window.gtag('consent', 'update', { analytics_storage: 'granted' });
+						if (!document.getElementById('xophz-gtag-js')) {
+							var s = document.createElement('script');
+							s.id = 'xophz-gtag-js';
+							s.async = true;
+							s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+							document.head.appendChild(s);
+							window.gtag('js', new Date());
+							window.gtag('config', id);
+						}
+					};
+					window.__xophzLoadAnalytics('G-YHY2WZFMDM');
+					window.addEventListener('xophz:consent-updated', function() {
+						window.__xophzLoadAnalytics('G-YHY2WZFMDM');
+					});
+				})();
 			</script>
 
 			<meta charset="UTF-8">
