@@ -27,6 +27,12 @@ class Xophz_Compass_Event_Horizon_Discord {
 			'permission_callback' => '__return_true',
 		) );
 
+		register_rest_route( 'xophz-compass/v1', '/event-horizon/age-gate', array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => array( $this, 'verify_age_gate' ),
+			'permission_callback' => '__return_true',
+		) );
+
 		register_rest_route( 'xophz-compass/v1', '/discord/me', array(
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -58,9 +64,83 @@ class Xophz_Compass_Event_Horizon_Discord {
 			return new WP_Error( 'missing_code', 'No authorization code provided.', array( 'status' => 400 ) );
 		}
 
-		$result = self::complete_login( $code );
+		$result = self::complete_login( $code, $request );
 
 		return is_wp_error( $result ) ? $result : rest_ensure_response( $result );
+	}
+
+	/**
+	 * POST /xophz-compass/v1/event-horizon/age-gate: validates birth date and issues an HttpOnly cookie for OAuth signup.
+	 */
+	public function verify_age_gate( WP_REST_Request $request ) {
+		if ( class_exists( 'Xophz_Compass_Age_Gate' ) ) {
+			$check = Xophz_Compass_Age_Gate::validate_request( $request );
+			if ( is_wp_error( $check ) ) {
+				return $check;
+			}
+			$token = Xophz_Compass_Age_Gate::issue_verified_token();
+			Xophz_Compass_Age_Gate::set_verified_cookie( 'xophz_eh_age_token', $token );
+			return rest_ensure_response( array( 'success' => true ) );
+		}
+
+		$params = $request->get_json_params();
+		if ( ! is_array( $params ) || empty( $params ) ) {
+			$params = $request->get_params();
+		}
+		$year  = (int) ( $params['birth_year'] ?? $params['birthYear'] ?? 0 );
+		$month = (int) ( $params['birth_month'] ?? $params['birthMonth'] ?? 0 );
+		$now_y = (int) gmdate( 'Y' );
+		$now_m = (int) gmdate( 'n' );
+		$now_d = (int) gmdate( 'j' );
+
+		if ( $year < 1900 || $year > $now_y || $month < 1 || $month > 12 ) {
+			return new WP_Error( 'age_gate_required', 'Please enter your date of birth to continue.', array( 'status' => 400, 'requires_age_gate' => true ) );
+		}
+		$last_day = (int) gmdate( 't', gmmktime( 0, 0, 0, $month, 1, $year ) );
+		$age      = $now_y - $year - ( ( $now_m < $month || ( $now_m === $month && $now_d < $last_day ) ) ? 1 : 0 );
+		if ( $age < 13 ) {
+			return new WP_Error( 'age_gate_ineligible', 'We are unable to complete registration at this time.', array( 'status' => 403, 'ineligible' => true ) );
+		}
+
+		$exp     = time() + 1800;
+		$payload = rtrim( strtr( base64_encode( wp_json_encode( array( 'v' => 1, 'min' => 13, 'exp' => $exp ) ) ), '+/', '-_' ), '=' );
+		$secret  = function_exists( 'wp_salt' ) ? (string) wp_salt( 'auth' ) : 'xophz-eh-age-fallback';
+		$token   = $payload . '.' . hash_hmac( 'sha256', $payload, $secret );
+		if ( ! headers_sent() ) {
+			setcookie( 'xophz_eh_age_token', $token, array(
+				'expires'  => $exp,
+				'path'     => '/',
+				'secure'   => is_ssl(),
+				'httponly' => true,
+				'samesite' => 'Lax',
+			) );
+		}
+		return rest_ensure_response( array( 'success' => true ) );
+	}
+
+	/**
+	 * Verify whether the incoming request carries a valid Event Horizon age-gate cookie.
+	 */
+	public static function has_verified_age_cookie(): bool {
+		$cookie = isset( $_COOKIE['xophz_eh_age_token'] ) && is_string( $_COOKIE['xophz_eh_age_token'] ) ? trim( $_COOKIE['xophz_eh_age_token'] ) : '';
+		if ( '' === $cookie ) {
+			return false;
+		}
+		if ( class_exists( 'Xophz_Compass_Age_Gate' ) ) {
+			return Xophz_Compass_Age_Gate::verify_token( $cookie );
+		}
+		$parts = explode( '.', $cookie );
+		if ( 2 !== count( $parts ) || '' === $parts[0] || '' === $parts[1] ) {
+			return false;
+		}
+		$secret   = function_exists( 'wp_salt' ) ? (string) wp_salt( 'auth' ) : 'xophz-eh-age-fallback';
+		$expected = hash_hmac( 'sha256', $parts[0], $secret );
+		if ( ! hash_equals( $expected, $parts[1] ) ) {
+			return false;
+		}
+		$padded  = str_pad( strtr( $parts[0], '-_', '+/' ), strlen( $parts[0] ) % 4 === 0 ? strlen( $parts[0] ) : strlen( $parts[0] ) + 4 - ( strlen( $parts[0] ) % 4 ), '=' );
+		$decoded = json_decode( (string) base64_decode( $padded, true ), true );
+		return is_array( $decoded ) && (int) ( $decoded['exp'] ?? 0 ) >= time() && (int) ( $decoded['min'] ?? 0 ) >= 13;
 	}
 
 	/**
@@ -69,7 +149,7 @@ class Xophz_Compass_Event_Horizon_Discord {
 	 *
 	 * @return array{discord_user: array, wp_user: array}|WP_Error
 	 */
-	public static function complete_login( string $code ) {
+	public static function complete_login( string $code, $request = null ) {
 		$client_id     = Xophz_Compass_Event_Horizon_Connectors::get_key( 'discord_client_id' );
 		$client_secret = Xophz_Compass_Event_Horizon_Connectors::get_key( 'discord_client_secret' );
 		$redirect_uri  = self::redirect_uri();
@@ -109,7 +189,7 @@ class Xophz_Compass_Event_Horizon_Discord {
 			return new WP_Error( 'discord_no_id', 'No Discord ID associated with this account.', array( 'status' => 400 ) );
 		}
 
-		$user = self::resolve_user( $discord_user );
+		$user = self::resolve_user( $discord_user, $request );
 		if ( is_wp_error( $user ) ) {
 			return $user;
 		}
@@ -183,7 +263,7 @@ class Xophz_Compass_Event_Horizon_Discord {
 		return rest_ensure_response( array( 'connected' => false ) );
 	}
 
-	private static function resolve_user( array $discord_user ) {
+	private static function resolve_user( array $discord_user, $request = null ) {
 		if ( is_user_logged_in() ) {
 			return wp_get_current_user();
 		}
@@ -212,6 +292,15 @@ class Xophz_Compass_Event_Horizon_Discord {
 			return $user;
 		}
 
+		if ( class_exists( 'Xophz_Compass_Age_Gate' ) ) {
+			$age_check = Xophz_Compass_Age_Gate::validate_request( $request ?? array(), 'xophz_eh_age_token' );
+			if ( is_wp_error( $age_check ) ) {
+				return $age_check;
+			}
+		} elseif ( ! self::has_verified_age_cookie() ) {
+			return new WP_Error( 'age_gate_required', 'Please enter your date of birth to continue.', array( 'status' => 400, 'requires_age_gate' => true ) );
+		}
+
 		$username = sanitize_user( (string) ( $discord_user['username'] ?? '' ), true );
 		if ( $username === '' ) {
 			$username = 'discord_' . preg_replace( '/\D/', '', (string) $discord_user['id'] );
@@ -221,6 +310,14 @@ class Xophz_Compass_Event_Horizon_Discord {
 		}
 
 		$user_id = wp_create_user( $username, wp_generate_password( 32, true, true ), $email );
+		if ( ! is_wp_error( $user_id ) ) {
+			if ( class_exists( 'Xophz_Compass_Age_Gate' ) ) {
+				Xophz_Compass_Age_Gate::record_verification( (int) $user_id );
+			} else {
+				update_user_meta( $user_id, '_xophz_age_verified_at', gmdate( 'c' ) );
+				update_user_meta( $user_id, '_xophz_age_verified_min', 13 );
+			}
+		}
 		if ( is_wp_error( $user_id ) ) {
 			return new WP_Error( 'discord_account_failed', 'Failed to create user account: ' . $user_id->get_error_message(), array( 'status' => 500 ) );
 		}

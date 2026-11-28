@@ -434,6 +434,13 @@ class Xophz_Compass_Event_Horizon_Public {
 								}
 
 								if ( ! $user ) {
+									$age_valid = class_exists( 'Xophz_Compass_Event_Horizon_Discord' )
+										? Xophz_Compass_Event_Horizon_Discord::has_verified_age_cookie()
+										: ( class_exists( 'Xophz_Compass_Age_Gate' ) && isset( $_COOKIE['xophz_eh_age_token'] ) && Xophz_Compass_Age_Gate::verify_token( (string) $_COOKIE['xophz_eh_age_token'] ) );
+									if ( ! $age_valid ) {
+										wp_redirect( site_url( '/?error=age_gate_required' ) );
+										exit;
+									}
 									$email_parts = explode( '@', $google_user['email'] );
 									$username = $email_parts[0];
 									if ( username_exists( $username ) ) {
@@ -441,6 +448,14 @@ class Xophz_Compass_Event_Horizon_Public {
 									}
 									$password = wp_generate_password();
 									$user_id = wp_create_user( $username, $password, $google_user['email'] );
+									if ( ! is_wp_error( $user_id ) ) {
+										if ( class_exists( 'Xophz_Compass_Age_Gate' ) ) {
+											Xophz_Compass_Age_Gate::record_verification( (int) $user_id );
+										} else {
+											update_user_meta( $user_id, '_xophz_age_verified_at', gmdate( 'c' ) );
+											update_user_meta( $user_id, '_xophz_age_verified_min', 13 );
+										}
+									}
 									
 									if ( is_wp_error( $user_id ) ) {
 										$status = 'error';
