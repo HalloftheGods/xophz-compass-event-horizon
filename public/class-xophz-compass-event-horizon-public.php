@@ -59,6 +59,39 @@ class Xophz_Compass_Event_Horizon_Public {
 		return "User-agent: *\nAllow: /\nDisallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n\nSitemap: {$sitemap_url}\n";
 	}
 
+	/**
+	 * Whether the request is an OAuth/payment return page this plugin renders itself.
+	 */
+	private function is_callback_request(): bool {
+		$path = (string) wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH );
+
+		return 1 === preg_match( '#/callback/(discord|google|stripe)/?$#', $path );
+	}
+
+	/**
+	 * WordPress runs redirect_canonical on template_redirect before template_redirect() below. For an
+	 * unknown path like /callback/discord it guesses a post with a similar slug (a `discord`
+	 * yellow_link) and 301s there with the OAuth ?code= attached, so the callback page never renders.
+	 * Leave these return URLs alone.
+	 *
+	 * @param string|false $redirect_url  Proposed canonical redirect.
+	 * @param string       $requested_url Requested URL.
+	 * @return string|false
+	 */
+	public function skip_canonical_redirect_for_callbacks( $redirect_url, $requested_url = '' ) {
+		return $this->is_callback_request() ? false : $redirect_url;
+	}
+
+	/**
+	 * Stops WordPress guessing a post for a 404 on a callback path (see above).
+	 *
+	 * @param bool $do_guess Whether to guess the permalink.
+	 * @return bool
+	 */
+	public function skip_404_guess_for_callbacks( $do_guess ) {
+		return $this->is_callback_request() ? false : $do_guess;
+	}
+
 	public function template_redirect() {
 		global $wp_query;
 

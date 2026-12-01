@@ -146,6 +146,8 @@ class Xophz_Compass_Event_Horizon extends Xophz_Compass_Plugin_Base {
 		$this->add_action( 'init', $plugin_public, 'register_endpoints' );
 		$this->add_filter( 'query_vars', $plugin_public, 'register_query_vars' );
 		$this->add_action( 'template_redirect', $plugin_public, 'template_redirect' );
+		$this->add_filter( 'redirect_canonical', $plugin_public, 'skip_canonical_redirect_for_callbacks', 10, 2 );
+		$this->add_filter( 'do_redirect_guess_404_permalink', $plugin_public, 'skip_404_guess_for_callbacks' );
 		$this->add_action( 'rest_api_init', $plugin_public, 'register_api_routes' );
 
 		// Expose nav menus to REST API natively
