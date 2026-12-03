@@ -1,0 +1,1 @@
+import{c as s}from"./youmeos-CCvwx615.js";import{d as m}from"./vendor-CTAl-EjO.js";const i=e=>{const t=s(),n=m(()=>t.windows[e]?.urme||[]);return{currentUrme:n,navigate:(...r)=>{const o=Array.isArray(r[0])?r[0]:r;t.setSparkUrme(e,o)},pushUrme:r=>{const o=[...n.value];o.push(r),t.setSparkUrme(e,o)},popUrme:()=>{const r=[...n.value];r.pop(),t.setSparkUrme(e,r)}}};export{i as u};
