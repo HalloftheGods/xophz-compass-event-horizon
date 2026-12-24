@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Security
+- **Checkout prices come from the server (#8136)**: `/buy/*` and the `stripe/checkout` routes resolve price, setup fee and renewal through Compass core's `Xophz_Compass_Checkout_Catalog` and ignore a `price` in the request. DIY hosting under $99 now renews monthly. Requires the matching xophz-compass release; without it checkout returns 503. Tests: `tests/checkout-catalog.test.mjs` in xophz-compass.
 - **Persona sync no longer resets privacy choices (#8087)**: `POST /profile/sections` with only unrecognised section types (the Hall's `personas`) stored an empty layout, which put every section back to its default visibility. Such a payload now leaves the stored layout alone; an explicit `sections: []` still resets it. Tests: `tests/profile-save.test.mjs`.
 - **Member profile route never reveals an email or login (#8087)**: the new `GET /xophz-compass/v1/profile/public/{handle}` requires sign-in, because sections default to public visibility. Every view except the owner's now gets the public handle and public name (from the XP plugin when active, with a built-in fallback). Lookup by login is gone, and email-derived handles return the same 404 as unknown ones. Tests: `tests/profile-public.test.mjs`.
 

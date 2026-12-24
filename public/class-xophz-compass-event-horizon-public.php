@@ -3879,75 +3879,26 @@ window.addEventListener('beforeinstallprompt', function(e) {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function handle_stripe_checkout( $request ) {
-		$price        = (float) $request->get_param( 'price' );
-		$license      = sanitize_text_field( (string) $request->get_param( 'license' ) );
-		$product_name = sanitize_text_field( (string) $request->get_param( 'product_name' ) );
+		if ( ! class_exists( 'Xophz_Compass_Checkout_Catalog' ) ) {
+			$catalog_file = dirname( __DIR__, 2 ) . '/xophz-compass/includes/core/class-compass-checkout-catalog.php';
+			if ( ! file_exists( $catalog_file ) ) {
+				return new WP_Error( 'checkout_unavailable', 'Checkout is not available right now.', array( 'status' => 503 ) );
+			}
+			require_once $catalog_file;
+		}
+
+		$product = Xophz_Compass_Checkout_Catalog::resolve_request( $request );
+		if ( is_wp_error( $product ) ) {
+			return $product;
+		}
+
+		$price        = $product['price'];
+		$license      = $product['license'];
+		$product_name = $product['product_name'];
+		$tier         = $product['tier'];
+		$is_diy       = $product['is_diy'];
 		$success_url  = esc_url_raw( (string) $request->get_param( 'success_url' ) );
 		$cancel_url   = esc_url_raw( (string) $request->get_param( 'cancel_url' ) );
-		$tier         = sanitize_key( (string) ( $request->get_param( 'tier' ) ?: $request->get_param( 'tier_id' ) ) );
-
-		// Detect Plan / Service Mode: Defaults to 'whiteglove'
-		$plan_param = sanitize_key( (string) (
-			$request->get_param( 'plan' ) ?:
-			$request->get_param( 'tier_type' ) ?:
-			$request->get_param( 'service' ) ?:
-			$request->get_param( 'type' ) ?:
-			( in_array( $request->get_param( 'mode' ), array( 'diy', 'selfhost', 'self-host', 'whiteglove', 'concierge', 'done-for-you', 'doneforyou' ), true ) ? $request->get_param( 'mode' ) : '' )
-		) );
-		$is_diy = in_array( $plan_param, array( 'diy', 'selfhost', 'self-host', 'bare' ), true );
-
-		// Known Tesseract hosting tier catalog (DIY vs White Glove Done-For-You)
-		$tier_catalog = array(
-			'quantum'            => array( 'name' => 'Quantum', 'diy_price' => 14.99, 'white_glove_price' => 149.00, 'hours' => 1 ),
-			'bronze'             => array( 'name' => 'Bronze', 'diy_price' => 34.99, 'white_glove_price' => 299.00, 'hours' => 2 ),
-			'silver'             => array( 'name' => 'Silver', 'diy_price' => 74.99, 'white_glove_price' => 399.00, 'hours' => 3 ),
-			'silver-enhanced'    => array( 'name' => 'Silver Enhanced', 'diy_price' => 99.99, 'white_glove_price' => 599.00, 'hours' => 4 ),
-			'gold'               => array( 'name' => 'Gold', 'diy_price' => 129.99, 'white_glove_price' => 799.00, 'hours' => 5 ),
-			'gold-enhanced'      => array( 'name' => 'Gold Enhanced', 'diy_price' => 242.40, 'white_glove_price' => 999.00, 'hours' => 6 ),
-			'platinum'           => array( 'name' => 'Platinum', 'diy_price' => 299.00, 'white_glove_price' => 1299.00, 'hours' => 7 ),
-			'platinum-enhanced'  => array( 'name' => 'Platinum Enhanced', 'diy_price' => 420.42, 'white_glove_price' => 1799.00, 'hours' => 10 ),
-			'uranium'            => array( 'name' => 'Uranium', 'diy_price' => 650.00, 'white_glove_price' => 2499.00, 'hours' => 10 ),
-			'titanium'           => array( 'name' => 'Titanium', 'diy_price' => 1250.00, 'white_glove_price' => 3499.00, 'hours' => 12 ),
-			'palladium'          => array( 'name' => 'Palladium', 'diy_price' => 2499.00, 'white_glove_price' => 4999.00, 'hours' => 20 ),
-			'palladium-enhanced' => array( 'name' => 'Palladium Enhanced', 'diy_price' => 4999.00, 'white_glove_price' => 4999.00, 'hours' => 30 ),
-			'rhodium'            => array( 'name' => 'Rhodium', 'diy_price' => 7500.00, 'white_glove_price' => 7500.00, 'hours' => 40 ),
-			'iridium'            => array( 'name' => 'Iridium', 'diy_price' => 10000.00, 'white_glove_price' => 10000.00, 'hours' => 50 ),
-		);
-
-		if ( ! empty( $tier ) && isset( $tier_catalog[ $tier ] ) ) {
-			$entry = $tier_catalog[ $tier ];
-			if ( $is_diy ) {
-				if ( empty( $price ) ) {
-					$price = $entry['diy_price'];
-				}
-				if ( empty( $license ) ) {
-					$license = 'Tesseract ' . $entry['name'] . 'BOX - DIY Bare Hosting';
-				}
-				if ( empty( $product_name ) ) {
-					$product_name = 'YouMeOS Tesseract - ' . $entry['name'] . 'BOX (DIY)';
-				}
-			} else {
-				// Default to White Glove (Done for You)
-				if ( empty( $price ) ) {
-					$price = $entry['white_glove_price'];
-				}
-				if ( empty( $license ) ) {
-					$hours_label = ! empty( $entry['hours'] ) ? ' (' . $entry['hours'] . 'h Support)' : '';
-					$license = 'Tesseract ' . $entry['name'] . 'BOX - White Glove Concierge' . $hours_label;
-				}
-				if ( empty( $product_name ) ) {
-					$product_name = 'YouMeOS Tesseract - ' . $entry['name'] . 'BOX (White Glove Concierge)';
-				}
-			}
-		}
-
-		if ( empty( $price ) && $price !== 0.0 ) {
-			return new WP_Error( 'invalid_params', 'Price parameter is required.', array( 'status' => 400 ) );
-		}
-
-		if ( empty( $product_name ) ) {
-			$product_name = ! empty( $license ) ? $license : 'YouMeOS Sovereignty License';
-		}
 
 		$plan_query      = $is_diy ? '&plan=diy' : '&plan=whiteglove';
 		$raw_return_to   = (string) $request->get_param( 'return_to' );
@@ -3987,8 +3938,7 @@ window.addEventListener('beforeinstallprompt', function(e) {
 		}
 
 		$unit_amount     = (int) round( $price * 100 );
-		$license_lower   = strtolower( $product_name . ' ' . $license );
-		$is_subscription = ( strpos( $license_lower, 'month' ) !== false || strpos( $license_lower, '/mo' ) !== false || strpos( $license_lower, 'subscription' ) !== false || strpos( $license_lower, 'concierge' ) !== false || strpos( $license_lower, 'sovereign' ) !== false || $price >= 99 );
+		$is_subscription = $product['recurring'];
 		$mode            = $is_subscription ? 'subscription' : 'payment';
 
 		$body = array(
@@ -4004,14 +3954,14 @@ window.addEventListener('beforeinstallprompt', function(e) {
 
 		if ( $is_subscription ) {
 			$body['line_items[0][price_data][recurring][interval]'] = 'month';
-			$body['custom_text[submit][message]']                    = self::build_recurring_disclosure( $price, $is_diy );
+			$body['custom_text[submit][message]']                    = self::build_recurring_disclosure( $price, 0.0 === $product['setup_fee'] );
 		}
 
 		// For White Glove service, add the one-time setup & onboarding fee ($749)
-		if ( ! $is_diy ) {
+		if ( $product['setup_fee'] > 0 ) {
 			$body['line_items[1][price_data][currency]']          = 'usd';
 			$body['line_items[1][price_data][product_data][name]'] = 'White Glove Setup & Onboarding Fee';
-			$body['line_items[1][price_data][unit_amount]']        = 74900; // $749.00 in cents
+			$body['line_items[1][price_data][unit_amount]']        = (int) round( $product['setup_fee'] * 100 );
 			$body['line_items[1][quantity]']                       = 1;
 		}
 
