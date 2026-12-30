@@ -5,6 +5,10 @@
  */
 class Xophz_Compass_Event_Horizon_Tasks {
 
+	const USER_LIMIT       = 30;
+	const USER_BATCH       = 100;
+	const USER_MAX_BATCHES = 10;
+
 	/**
 	 * Register the CPT
 	 */
@@ -507,38 +511,76 @@ class Xophz_Compass_Event_Horizon_Tasks {
 
 	/**
 	 * GET /youmeos/v1/users
-	 * Search wp_users by name, username, or email.
+	 * People search for the share picker. Rows carry only the public name and handle.
+	 * Only users who can list_users may match on email or login.
 	 */
 	public function get_users( WP_REST_Request $request ) {
-		$search = sanitize_text_field( $request->get_param( 'search' ) ?? '' );
+		$search   = trim( sanitize_text_field( $request->get_param( 'search' ) ?? '' ), " *" );
+		$wp_users = current_user_can( 'list_users' )
+			? get_users( $this->user_query( $search, array( 'user_login', 'user_nicename', 'user_email', 'display_name' ), self::USER_LIMIT ) )
+			: $this->find_public_users( $search );
 
+		return rest_ensure_response( array_map( array( $this, 'format_public_user' ), $wp_users ) );
+	}
+
+	private function user_query( string $search, array $columns, int $number, int $page = 1 ): array {
 		$query_args = array(
-			'number'  => 30,
-			'orderby' => 'display_name',
-			'order'   => 'ASC',
+			'number'  => $number,
+			'paged'   => $page,
+			'orderby' => array( 'display_name' => 'ASC', 'ID' => 'ASC' ),
 		);
-
-		if ( ! empty( $search ) ) {
+		if ( '' !== $search ) {
 			$query_args['search']         = '*' . $search . '*';
-			$query_args['search_columns'] = array( 'user_login', 'user_nicename', 'user_email', 'display_name' );
+			$query_args['search_columns'] = $columns;
 		}
+		return $query_args;
+	}
 
-		$wp_users = get_users( $query_args );
-		$results  = array();
-
-		foreach ( $wp_users as $u ) {
-			$results[] = array(
-				'id'           => $u->ID,
-				'name'         => $u->display_name,
-				'username'     => $u->user_login,
-				'email'        => $u->user_email,
-				'display_name' => sprintf( '%s (@%s)', $u->display_name, $u->user_login ),
-				'avatar'       => get_avatar_url( $u->ID ),
-				'initials'     => $this->extract_initials( $u->display_name ),
-			);
+	/**
+	 * display_name and user_nicename can themselves hold an email, so a database hit only counts
+	 * when the term also appears in what the member is allowed to see. Reads in batches so hidden
+	 * hits do not use up the result limit.
+	 */
+	private function find_public_users( string $search ): array {
+		$found = array();
+		for ( $page = 1; $page <= self::USER_MAX_BATCHES && count( $found ) < self::USER_LIMIT; $page++ ) {
+			$batch = get_users( $this->user_query( $search, array( 'user_nicename', 'display_name' ), self::USER_BATCH, $page ) );
+			foreach ( $batch as $user ) {
+				if ( $this->matches_public_identity( $user, $search ) ) {
+					$found[] = $user;
+				}
+			}
+			if ( count( $batch ) < self::USER_BATCH ) {
+				break;
+			}
 		}
+		return array_slice( $found, 0, self::USER_LIMIT );
+	}
 
-		return rest_ensure_response( $results );
+	private function matches_public_identity( $user, string $search ): bool {
+		if ( '' === $search ) {
+			return true;
+		}
+		$term = remove_accents( $search );
+		foreach ( array( Xophz_Compass_Event_Horizon_Profile::public_name( $user ), Xophz_Compass_Event_Horizon_Profile::public_alias( $user ) ) as $value ) {
+			if ( false !== stripos( remove_accents( $value ), $term ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private function format_public_user( $user ): array {
+		$name  = Xophz_Compass_Event_Horizon_Profile::public_name( $user );
+		$alias = Xophz_Compass_Event_Horizon_Profile::public_alias( $user );
+		return array(
+			'id'           => $user->ID,
+			'name'         => $name,
+			'username'     => $alias,
+			'display_name' => '' === $alias ? $name : sprintf( '%s (@%s)', $name, $alias ),
+			'avatar'       => get_avatar_url( $user->ID ),
+			'initials'     => $this->extract_initials( $name ),
+		);
 	}
 
 	/**

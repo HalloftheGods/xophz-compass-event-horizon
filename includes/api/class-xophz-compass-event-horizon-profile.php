@@ -88,7 +88,7 @@ class Xophz_Compass_Event_Horizon_Profile {
 	}
 
 	/** The handle other people may see, or "" when it would reveal an email address. */
-	private static function public_alias( $user ): string {
+	public static function public_alias( $user ): string {
 		if ( class_exists( 'Xophz_Compass_Xp_Public_Handle' ) ) {
 			return Xophz_Compass_Xp_Public_Handle::for_user( $user );
 		}
@@ -96,7 +96,8 @@ class Xophz_Compass_Event_Horizon_Profile {
 		return $is_email_login ? '' : (string) $user->user_nicename;
 	}
 
-	private static function public_name( $user ): string {
+	/** The name other people may see, or "Member" when it would reveal an email address. */
+	public static function public_name( $user ): string {
 		if ( class_exists( 'Xophz_Compass_Xp_Public_Name' ) ) {
 			return Xophz_Compass_Xp_Public_Name::for_user( $user );
 		}
