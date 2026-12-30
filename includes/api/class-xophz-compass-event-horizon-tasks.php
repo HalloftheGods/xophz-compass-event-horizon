@@ -447,7 +447,7 @@ class Xophz_Compass_Event_Horizon_Tasks {
 			$formatted[] = array(
 				'id'         => $comment->comment_ID,
 				'content'    => $comment->comment_content,
-				'author'     => $comment->comment_author,
+				'author'     => $this->public_comment_author( $comment ),
 				'author_id'  => $comment->user_id,
 				'created_at' => $comment->comment_date_gmt,
 				'task_uuid'  => get_comment_meta( $comment->comment_ID, 'bgg_task_uuid', true )
@@ -502,7 +502,7 @@ class Xophz_Compass_Event_Horizon_Tasks {
 		return rest_ensure_response( array(
 			'id'         => $comment_id,
 			'content'    => $commentdata['comment_content'],
-			'author'     => $commentdata['comment_author'],
+			'author'     => Xophz_Compass_Event_Horizon_Profile::public_name( $user ),
 			'author_id'  => $user_id,
 			'created_at' => current_time( 'mysql', 1 ),
 			'task_uuid'  => sanitize_text_field( $params['task_uuid'] )
@@ -570,6 +570,16 @@ class Xophz_Compass_Event_Horizon_Tasks {
 		return false;
 	}
 
+	/** Stored comment names can hold an email. Deleted accounts keep their stored name when it is safe. */
+	private function public_comment_author( $comment ): string {
+		$user = get_userdata( (int) $comment->user_id );
+		if ( $user ) {
+			return Xophz_Compass_Event_Horizon_Profile::public_name( $user );
+		}
+		$name = (string) $comment->comment_author;
+		return '' === $name || false !== strpos( $name, '@' ) ? 'Member' : $name;
+	}
+
 	private function format_public_user( $user ): array {
 		$name  = Xophz_Compass_Event_Horizon_Profile::public_name( $user );
 		$alias = Xophz_Compass_Event_Horizon_Profile::public_alias( $user );
@@ -602,36 +612,17 @@ class Xophz_Compass_Event_Horizon_Tasks {
 		$access_level = get_post_meta( $post->ID, '_access_level', true ) ?: 'workspace';
 		$shared_ids   = get_post_meta( $post->ID, '_shared_with_users', true ) ?: array();
 
-		// Compile rich collaborator list with live wp_users data
+		// Other people see this list, so it carries public names and handles only.
 		$collaborators = array();
-		$author = get_userdata( $post->post_author );
+		$author        = get_userdata( $post->post_author );
 		if ( $author ) {
-			$collaborators[] = array(
-				'id'       => $author->ID,
-				'name'     => $author->display_name,
-				'username' => $author->user_login,
-				'email'    => $author->user_email,
-				'avatar'   => get_avatar_url( $author->ID ),
-				'initials' => $this->extract_initials( $author->display_name ),
-				'role'     => 'owner',
-			);
+			$collaborators[] = array_merge( $this->format_public_user( $author ), array( 'role' => 'owner' ) );
 		}
 
 		foreach ( $shared_ids as $uid ) {
-			if ( (int) $uid === (int) $post->post_author ) {
-				continue;
-			}
-			$shared_user = get_userdata( $uid );
+			$shared_user = (int) $uid === (int) $post->post_author ? false : get_userdata( $uid );
 			if ( $shared_user ) {
-				$collaborators[] = array(
-					'id'       => $shared_user->ID,
-					'name'     => $shared_user->display_name,
-					'username' => $shared_user->user_login,
-					'email'    => $shared_user->user_email,
-					'avatar'   => get_avatar_url( $shared_user->ID ),
-					'initials' => $this->extract_initials( $shared_user->display_name ),
-					'role'     => 'editor',
-				);
+				$collaborators[] = array_merge( $this->format_public_user( $shared_user ), array( 'role' => 'editor' ) );
 			}
 		}
 
@@ -645,8 +636,7 @@ class Xophz_Compass_Event_Horizon_Tasks {
 			'status'        => get_post_meta( $post->ID, '_task_status', true ) ?: 'do',
 			'theme_color'   => get_post_meta( $post->ID, '_theme_color', true ) ?: '',
 			'author_id'     => (int) $post->post_author,
-			'author_name'   => $author ? $author->display_name : '',
-			'author_email'  => $author ? $author->user_email : '',
+			'author_name'   => $author ? Xophz_Compass_Event_Horizon_Profile::public_name( $author ) : '',
 			'shared_with'   => array_values( array_map( 'intval', $shared_ids ) ),
 			'share_token'   => $share_token,
 			'access_level'  => $access_level,
