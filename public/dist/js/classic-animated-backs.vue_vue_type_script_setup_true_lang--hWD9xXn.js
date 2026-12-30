@@ -1,0 +1,1 @@
+import{_ as c}from"./pixel-art-layers.vue_vue_type_script_setup_true_lang-Yw3ZOdMV.js";import{f as e,cd as s,ci as n}from"./vendor-Cth9QA2l.js";const m=e({__name:"classic-animated-backs",props:{back:{}},setup(a){return(o,r)=>(s(),n(c,{back:a.back},null,8,["back"]))}});export{m as _};

@@ -1,0 +1,1 @@
+import{_ as a}from"./pixel-art-layers.vue_vue_type_script_setup_true_lang-Yw3ZOdMV.js";import{f as e,cd as s,ci as n}from"./vendor-Cth9QA2l.js";const p=e({__name:"classic-pattern-backs",props:{back:{}},setup(c){return(o,r)=>(s(),n(a,{back:c.back},null,8,["back"]))}});export{p as _};
