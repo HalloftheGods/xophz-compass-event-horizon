@@ -3287,6 +3287,11 @@ window.addEventListener('beforeinstallprompt', function(e) {
 			return new WP_Error( 'invalid_credentials', 'Invalid password. Please check your credentials and try again.', array( 'status' => 403 ) );
 		}
 
+		// The password was right, but only the sign-in page can ask for a two-step code.
+		if ( is_callable( array( 'Xophz_Compass_Auth_API', 'two_step_error' ) ) && Xophz_Compass_Auth_API::requires_two_factor( $user ) ) {
+			return Xophz_Compass_Auth_API::two_step_error();
+		}
+
 		$filtered_user = apply_filters( 'wp_authenticate_user', $user, $password );
 		if ( is_wp_error( $filtered_user ) ) {
 			$error_code = $filtered_user->get_error_code();
